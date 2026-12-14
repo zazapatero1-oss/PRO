@@ -125,7 +125,7 @@ export function buildFhirBundle(input: ExportInput): Resource {
     encounter: { reference: `Encounter/${encounterId}` },
     date: session.ended_at ?? session.created_at,
     author: [{
-      display: `FACE-Q Conversation (${session.model_id}, prompt ${session.prompt_version})`,
+      display: `ZZ PROs (${session.model_id}, prompt ${session.prompt_version})`,
     }],
     title: `Inferred profile — ${session.timepoint}`,
     section: [

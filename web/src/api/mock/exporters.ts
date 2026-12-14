@@ -105,12 +105,12 @@ export function buildFhirBundle(d: SessionDetail): Record<string, unknown> {
       subject: { reference: patientRef },
       encounter: { reference: encounterRef },
       date: d.profile?.generated_at ?? d.session.created_at,
-      author: [{ display: 'FACE-Q Conversation (AI-assisted)' }],
+      author: [{ display: 'ZZ PROs (AI-assisted)' }],
       title: `Inferred profile — ${d.session.timepoint}`,
       section: [
         {
           title: 'Disclaimer',
-          text: { status: 'generated', div: `<div xmlns="http://www.w3.org/1999/xhtml"><p>${d.profile?.profile.disclaimer ?? 'AI-assisted inferred profile. Not a validated FACE-Q score.'}</p></div>` },
+          text: { status: 'generated', div: `<div xmlns="http://www.w3.org/1999/xhtml"><p>${d.profile?.profile.disclaimer ?? 'AI-assisted inferred profile. Not a validated questionnaire score.'}</p></div>` },
         },
         { title: 'Domains', text: { status: 'generated', div: `<div xmlns="http://www.w3.org/1999/xhtml">${narrative}</div>` } },
       ],

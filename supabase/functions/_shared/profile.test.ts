@@ -85,7 +85,7 @@ Deno.test("buildDeterministicProfile: buckets, quotes, disclaimer", () => {
     priorProfile: null,
     generatedWith: { model: "m", prompt_version: "v", map: "test-map@1" },
   });
-  assertEquals(p.disclaimer, "AI-assisted inferred profile. Not a validated FACE-Q score.");
+  assertEquals(p.disclaimer, "AI-assisted inferred profile. Not a validated questionnaire score.");
   const appearance = p.domains.find((d) => d.id === "appearance")!;
   assertEquals(appearance.severity, "moderate");
   assertEquals(appearance.worst_severity, "moderate");

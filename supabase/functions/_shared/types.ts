@@ -548,7 +548,7 @@ export interface ProfileJson {
   disclaimer: string;
 }
 
-export const PROFILE_DISCLAIMER = "AI-assisted inferred profile. Not a validated FACE-Q score.";
+export const PROFILE_DISCLAIMER = "AI-assisted inferred profile. Not a validated questionnaire score.";
 
 export interface PatientCorrection {
   construct_id?: string | null;

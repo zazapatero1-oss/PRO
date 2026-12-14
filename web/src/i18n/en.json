@@ -1,6 +1,6 @@
 {
   "common": {
-    "appName": "FACE-Q Conversation",
+    "appName": "ZZ PROs",
     "loading": "Loading…",
     "oneMoment": "One moment…",
     "error": "Something went wrong.",
@@ -20,14 +20,14 @@
     "spanish": "Español",
     "notFound": "Page not found.",
     "home": "Home",
-    "disclaimer": "AI-assisted inferred profile — not a validated FACE-Q score.",
+    "disclaimer": "AI-assisted inferred profile — not a validated questionnaire score.",
     "skipToContent": "Skip to content",
     "optional": "optional",
     "none": "None",
     "unknown": "Unknown"
   },
   "landing": {
-    "title": "FACE-Q Conversation",
+    "title": "ZZ PROs",
     "subtitle": "A conversation about how things are for you, in your own words.",
     "haveLink": "I have a link",
     "clinicianSignIn": "Clinician sign in",

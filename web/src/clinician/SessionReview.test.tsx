@@ -87,7 +87,7 @@ function detail(): SessionDetail {
         declined: [],
         patient_questions: [],
         change_from_prior: [],
-        disclaimer: 'AI-assisted inferred profile. Not a validated FACE-Q score.',
+        disclaimer: 'AI-assisted inferred profile. Not a validated questionnaire score.',
       },
       patient_summary: 'Here is what I heard',
       patient_summary_confirmed_at: null,

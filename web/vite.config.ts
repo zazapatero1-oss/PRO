@@ -10,7 +10,7 @@ import { defineConfig, loadEnv, type Plugin } from 'vite'
 function pagesSpaFallback(base: string): Plugin {
   const segments = base.split('/').filter(Boolean).length
   const html = `<!doctype html>
-<html lang="en"><head><meta charset="UTF-8"><title>FACE-Q Conversation</title>
+<html lang="en"><head><meta charset="UTF-8"><title>ZZ PROs</title>
 <script>
   var keep = ${segments};
   var l = window.location;

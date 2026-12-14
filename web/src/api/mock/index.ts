@@ -370,7 +370,7 @@ export function createMockApi(): Api {
       declined,
       patient_questions: questions,
       change_from_prior: change,
-      disclaimer: 'AI-assisted inferred profile. Not a validated FACE-Q score.',
+      disclaimer: 'AI-assisted inferred profile. Not a validated questionnaire score.',
     }
 
     // The map is English-only by design (SPEC §3); the real backend writes the summary in the

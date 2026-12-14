@@ -99,7 +99,7 @@ const profile: ProfileJson = {
   declined: ["appearance.nose"],
   patient_questions: [],
   change_from_prior: [],
-  disclaimer: "AI-assisted inferred profile. Not a validated FACE-Q score.",
+  disclaimer: "AI-assisted inferred profile. Not a validated questionnaire score.",
 };
 const flags: SafetyFlagRow[] = [{
   id: "f1",
@@ -138,7 +138,7 @@ Deno.test("FHIR bundle: Patient, Encounter, one Observation per covered construc
   assertStringIncludes(obs.note[0].text, "no me gusta");
   assert(obs.extension.some((e) => e.url.endsWith("confidence") && e.valueDecimal === 0.7));
   const comp = bundle.entry[3].resource as { section: { text: { div: string } }[] };
-  assertStringIncludes(comp.section[1].text.div, "Not a validated FACE-Q score");
+  assertStringIncludes(comp.section[1].text.div, "Not a validated questionnaire score");
 });
 
 Deno.test("CSV: header, one row per construct, quotes escaped", () => {

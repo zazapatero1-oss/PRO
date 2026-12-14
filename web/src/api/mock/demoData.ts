@@ -40,7 +40,7 @@ export interface ConvoState {
   confirmed: string[]
 }
 
-const DISCLAIMER = 'AI-assisted inferred profile. Not a validated FACE-Q score.'
+const DISCLAIMER = 'AI-assisted inferred profile. Not a validated questionnaire score.'
 const GEN = { model: 'claude-sonnet-5', prompt_version: 'v1.0.0', map: 'face-q-adult@1' }
 
 const session = (
