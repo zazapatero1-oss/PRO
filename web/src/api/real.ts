@@ -149,6 +149,10 @@ export function createRealApi(): Api {
       const { error } = await (await db()).auth.signInWithOtp({ email, options: { emailRedirectTo: redirect } })
       if (error) throw new ApiError(error.message, { code: 'auth' })
     },
+    async signInWithPassword(email, password) {
+      const { error } = await (await db()).auth.signInWithPassword({ email, password })
+      if (error) throw new ApiError(error.message, { code: 'auth' })
+    },
     async signInAsDemo() {
       throw new ApiError('Demo sign-in is only available in mock mode', { code: 'not_mock' })
     },

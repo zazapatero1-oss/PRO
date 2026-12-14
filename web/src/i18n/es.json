@@ -207,6 +207,9 @@
       "title": "Acceso para profesionales",
       "email": "Correo de trabajo",
       "sendLink": "Enviar enlace de acceso",
+      "password": "Contraseña (opcional)",
+      "passwordHint": "Déjela en blanco para recibir un enlace de acceso por correo.",
+      "signInPassword": "Entrar",
       "sent": "Revise su correo para encontrar el enlace de acceso.",
       "demo": "Entrar como profesional de demostración",
       "notClinician": "Esta cuenta no está registrada como profesional."

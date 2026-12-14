@@ -48,6 +48,8 @@ export interface Api {
   getUser(): Promise<AuthUser | null>
   onAuthChange(cb: (user: AuthUser | null) => void): () => void
   signInWithMagicLink(email: string): Promise<void>
+  /** For computers where the clinician cannot open their email. */
+  signInWithPassword(email: string, password: string): Promise<void>
   /** Mock-only convenience; real implementation throws. */
   signInAsDemo(): Promise<AuthUser>
   signOut(): Promise<void>

@@ -681,6 +681,10 @@ export function createMockApi(): Api {
       await sleep(400)
       // Mock: pretend the email was sent; the demo button signs in directly.
     },
+    async signInWithPassword() {
+      await sleep(200)
+      setUser(DEMO_USER)
+    },
     async signInAsDemo() {
       await sleep(200)
       setUser(DEMO_USER)

@@ -7,6 +7,7 @@ import { useT } from '../i18n'
 export function SignIn() {
   const { t } = useT()
   const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [sent, setSent] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>(null)
@@ -16,8 +17,12 @@ export function SignIn() {
     setBusy(true)
     setError(null)
     try {
-      await api.signInWithMagicLink(email.trim())
-      setSent(true)
+      if (password) {
+        await api.signInWithPassword(email.trim(), password)
+      } else {
+        await api.signInWithMagicLink(email.trim())
+        setSent(true)
+      }
     } catch (err) {
       setError(err)
     } finally {
@@ -53,8 +58,13 @@ export function SignIn() {
             <span className="field__label">{t('clinician.signIn.email')}</span>
             <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" inputMode="email" />
           </label>
+          <label className="field">
+            <span className="field__label">{t('clinician.signIn.password')}</span>
+            <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
+            <span className="field__help">{t('clinician.signIn.passwordHint')}</span>
+          </label>
           <button type="submit" className="btn btn--primary btn--block" disabled={busy || !email}>
-            {t('clinician.signIn.sendLink')}
+            {password ? t('clinician.signIn.signInPassword') : t('clinician.signIn.sendLink')}
           </button>
         </form>
       )}

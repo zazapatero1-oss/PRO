@@ -207,6 +207,9 @@
       "title": "Clinician sign in",
       "email": "Work email",
       "sendLink": "Send magic link",
+      "password": "Password (optional)",
+      "passwordHint": "Leave blank to get a sign-in link by email.",
+      "signInPassword": "Sign in",
       "sent": "Check your email for a sign-in link.",
       "demo": "Sign in as demo clinician",
       "notClinician": "This account is not registered as a clinician."
