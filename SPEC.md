@@ -740,3 +740,28 @@ previous completed visit is shown per item and per group. The rating rows stored
 declined, patient questions) and the patient summary follow; domain severities, per-construct
 evidence and findings sit behind "Show full detail" on screen and always print. Sessions
 without ratings keep the previous layout with the detail open.
+
+
+---
+
+# v1.5 addendum — low ratings are required; field-test fixes (binding)
+
+**Required areas.** At `submit_screen`, every construct rated **3 or lower** becomes required
+(`sessions.required_constructs`) and leads the focus list (domains of interest first, then lowest
+score); required areas are never capped. Top-ups rated 4–6 are not required: with domains of
+interest, all such areas inside them up to 8; without, only until there are three areas. The
+session cannot end on coverage until every focus area is confirmed or declined. Over the time
+budget it keeps going while any required area has not been asked about (a conversation evidence
+row, a confirmation, or a real decline), moving straight to each remaining one with one or two
+short questions, up to a hard cap of 1.5× the budget. Patient stop and safety halts still end it.
+
+**Declines.** Extracted declines are accepted only for the area being asked about, only when the
+patient's words actually refuse (en/es phrase list), and at most one per message. A field test
+had one reply ("no parent here") decline 18 areas and end the session.
+
+**Who is answering.** When the patient answers alone, the prompt states no parent is present and
+facets about what a parent or guardian observes are removed from the active constructs.
+
+**Leaked notes.** The streamed reply passes through a filter that withholds a leading
+meta-commentary line ("Earlier reasoning: …", "Note: …") from the patient and the transcript; the
+prompt also forbids it.

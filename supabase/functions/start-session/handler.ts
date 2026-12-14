@@ -159,6 +159,7 @@ export async function handleStartSession(
     resume_token_expires_at: new Date(Date.now() + RESUME_TOKEN_TTL_MS).toISOString(),
     screen_scores: null,
     screen_completed_at: null,
+    required_constructs: [],
     max_turns: DEFAULT_MAX_TURNS,
     target_minutes: DEFAULT_TARGET_MINUTES,
     started_at: null,

@@ -578,6 +578,7 @@ export async function seedSession(
     targetMinutes: number;
     startedAt: string | null;
     expiresAt: string | null;
+    required: string[];
   }> = {},
 ): Promise<SeededSession> {
   const { hashToken } = await import("./db.ts");
@@ -632,6 +633,7 @@ export async function seedSession(
     resume_token_expires_at: opts.expiresAt ?? null,
     screen_scores: null,
     screen_completed_at: null,
+    required_constructs: opts.required ?? [],
     max_turns: opts.maxTurns ?? 40,
     target_minutes: opts.targetMinutes ?? 12,
     started_at: opts.startedAt ?? null,

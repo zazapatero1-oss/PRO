@@ -72,17 +72,28 @@ export function evidenceForScreen(
   });
 }
 
-/** Outside the clinician's domains of interest, only scores this low still earn a place. */
-export const SCREEN_OUTSIDE_DOMAIN_THRESHOLD = 3;
+/** v1.5: areas rated this low or lower must each be asked about before the conversation ends. */
+export const SCREEN_REQUIRED_MAX = 3;
+/** Kept for callers that still refer to the v1.3 name; same threshold. */
+export const SCREEN_OUTSIDE_DOMAIN_THRESHOLD = SCREEN_REQUIRED_MAX;
+
+export interface ScreenPlan {
+  /** What the conversation goes into, in order. */
+  focus: string[];
+  /** The subset rated ≤ SCREEN_REQUIRED_MAX: never capped, and the session cannot end without them. */
+  required: string[];
+}
 
 /**
- * Focus = the lowest-scoring areas: everything at or below the threshold, always at least three,
- * capped at eight; clinician focus constructs come first regardless of score.
- *
- * With domains of interest, the same rule runs inside those domains first; constructs elsewhere
- * are only followed up when rated very low, so a serious problem is never hidden by the filter.
+ * v1.5 focus from the numeric screen.
+ * 1. Clinician focus constructs first.
+ * 2. Every area rated 3 or lower ("required"), domains of interest first, then lowest score. Never
+ *    capped: the conversation must reach all of them.
+ * 3. Top-ups rated 4–6 (not required): with domains of interest, every such area inside them up to
+ *    MAX focus and none outside; without, only until there are three areas to talk about. If that is
+ *    still short of three, the lowest-rated remaining (inside the domains, when chosen).
  */
-export function focusFromScreen(
+export function planFromScreen(
   items: ScreenItemRow[],
   scores: Record<string, number>,
   active: ActiveConstruct[],
@@ -90,35 +101,52 @@ export function focusFromScreen(
   /** Every construct id in the map; screened constructs outside the diagnosis set still count. */
   mapIds: ReadonlySet<string> | null = null,
   domains: { of: ReadonlyMap<string, string>; preferred: readonly string[] } | null = null,
-): string[] {
+): ScreenPlan {
   const allowed = mapIds ?? new Set(active.map((c) => c.id));
   const clinician = active.filter((c) => c.focus).map((c) => c.id);
   const byConstruct = new Map<string, number>();
   for (const item of items) {
     if (!allowed.has(item.construct_id)) continue;
     const s = scores[item.id];
+    if (typeof s !== "number") continue;
     const prev = byConstruct.get(item.construct_id);
     if (prev === undefined || s < prev) byConstruct.set(item.construct_id, s);
   }
-  const ranked = [...byConstruct.entries()]
-    .filter(([id]) => !clinician.includes(id))
-    .sort((a, b) => a[1] - b[1]);
-  const pick = (pool: [string, number][]) => {
-    const low = pool.filter(([, s]) => s <= SCREEN_FOCUS_THRESHOLD);
-    return (low.length >= SCREEN_MIN_FOCUS ? low : pool.slice(0, SCREEN_MIN_FOCUS)).map(([id]) =>
-      id
-    );
-  };
-
   const preferred = new Set(domains?.preferred ?? []);
-  if (!domains || preferred.size === 0) return [...clinician, ...pick(ranked)].slice(0, max);
+  const inDomain = (id: string) => preferred.has(domains?.of.get(id) ?? "");
+  const ranked = [...byConstruct.entries()]
+    .map(([id, score]) => ({ id, score, dom: inDomain(id) }))
+    .sort((a, b) => Number(b.dom) - Number(a.dom) || a.score - b.score);
 
-  const inside = ranked.filter(([id]) => preferred.has(domains.of.get(id) ?? ""));
-  const outside = ranked
-    .filter(([id]) => !preferred.has(domains.of.get(id) ?? ""))
-    .filter(([, s]) => s <= SCREEN_OUTSIDE_DOMAIN_THRESHOLD)
-    .map(([id]) => id);
-  return [...clinician, ...pick(inside), ...outside].slice(0, max);
+  const required = ranked.filter((r) => r.score <= SCREEN_REQUIRED_MAX).map((r) => r.id);
+  const focus = [...new Set([...clinician, ...required])];
+  const add = (id: string) => {
+    if (!focus.includes(id)) focus.push(id);
+  };
+  // With domains of interest, top-ups come only from inside them; outside, only required areas.
+  const pool = preferred.size > 0 ? ranked.filter((r) => r.dom) : ranked;
+  const topUps = pool.filter((r) =>
+    r.score > SCREEN_REQUIRED_MAX && r.score <= SCREEN_FOCUS_THRESHOLD
+  );
+  if (preferred.size > 0) {
+    for (const r of topUps) if (focus.length < max) add(r.id);
+  }
+  for (const r of topUps) if (focus.length < SCREEN_MIN_FOCUS) add(r.id);
+  const lowestFirst = [...pool].sort((a, b) => a.score - b.score);
+  for (const r of lowestFirst) if (focus.length < SCREEN_MIN_FOCUS) add(r.id);
+  return { focus, required };
+}
+
+/** The focus list alone (see planFromScreen). */
+export function focusFromScreen(
+  items: ScreenItemRow[],
+  scores: Record<string, number>,
+  active: ActiveConstruct[],
+  max = MAX_FOCUS_CONSTRUCTS,
+  mapIds: ReadonlySet<string> | null = null,
+  domains: { of: ReadonlyMap<string, string>; preferred: readonly string[] } | null = null,
+): string[] {
+  return planFromScreen(items, scores, active, max, mapIds, domains).focus;
 }
 
 /** Lines for the system prompt: what was rated, lowest first, with the score. */

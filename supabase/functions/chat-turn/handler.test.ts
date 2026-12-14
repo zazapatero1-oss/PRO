@@ -35,6 +35,11 @@ function extraction(partial: Partial<ExtractionResult>): { text: string } {
   };
 }
 
+/** Event kinds in order, with consecutive token chunks collapsed into one "token". */
+function kinds(events: SseEvent[]): string[] {
+  return events.map((e) => e.event).filter((k, i, a) => !(k === "token" && a[i - 1] === "token"));
+}
+
 async function turn(
   seeded: Awaited<ReturnType<typeof seedSession>>,
   anthropic: FakeAnthropic,
@@ -71,12 +76,12 @@ Deno.test("chat-turn: opening message is a triage turn with no tools and no extr
   }]);
   const { status, events } = await turn(s, anthropic, null);
   assertEquals(status, 200);
-  assertEquals(events.map((e) => e.event), ["token", "token", "status"]);
+  assertEquals(kinds(events), ["token", "status"]);
   assertEquals(
     events.filter((e) => e.event === "token").map((e) => (e.data as { t: string }).t).join(""),
     "Hi Sam! How are things going for you at the moment?",
   );
-  assertEquals(events[2].data as StatusData, {
+  assertEquals(events.find((e) => e.event === "status")!.data as StatusData, {
     coverage: { covered: 0, total_active: 4 },
     phase: "triage",
     current_focus: null,
@@ -159,13 +164,13 @@ Deno.test("chat-turn: evidence events follow the reply; status carries phase and
   const { events } = await turn(s, anthropic, "I hate my nose in photos", {
     input_mode: "voice",
   });
-  assertEquals(events.map((e) => e.event), ["token", "token", "evidence", "status"]);
-  assertEquals(events[2].data, {
+  assertEquals(kinds(events), ["token", "evidence", "status"]);
+  assertEquals(events.find((e) => e.event === "evidence")!.data, {
     construct_id: "appearance.nose",
     severity: "moderate",
     confidence: 0.85,
   });
-  const status = events[3].data as StatusData;
+  const status = events.find((e) => e.event === "status")!.data as StatusData;
   assertEquals(status.phase, "triage");
   assertEquals(status.coverage.covered, 1);
   assertEquals(status.turns_used, 2);
@@ -322,8 +327,8 @@ Deno.test("chat-turn: the tracker ends the session when every focus area is clos
     extraction({}),
   ]);
   const { events } = await turn(s, anthropic, "no, that's everything");
-  assertEquals(events.map((e) => e.event), ["token", "token", "status", "ended"]);
-  assertEquals(events[3].data, { reason: "coverage_complete" });
+  assertEquals(kinds(events), ["token", "status", "ended"]);
+  assertEquals(events.find((e) => e.event === "ended")!.data, { reason: "coverage_complete" });
   assertEquals(s.db.sessions[0].status, "wrapping-up");
   assertStringIncludes(
     systemText(anthropic.calls[0].params.system),
@@ -340,7 +345,7 @@ Deno.test("chat-turn: extraction failure still yields a status event and keeps t
     { text: "still not JSON" },
   ]);
   const { events } = await turn(s, anthropic, "my chin bothers me");
-  assertEquals(events.map((e) => e.event), ["token", "token", "status"]);
+  assertEquals(kinds(events), ["token", "status"]);
   assertEquals(s.db.evidence.length, 0);
   assertEquals(s.db.messages.filter((m) => m.role === "assistant").length, 1);
   assertEquals(s.db.sessions[0].phase, "triage");
@@ -384,7 +389,7 @@ Deno.test("chat-turn: the safety screen runs beside the stream and halts after t
     { safetyModel: "fake-safety" },
   );
   // The patient still gets the reply; the fixed message follows it.
-  assertEquals(events.map((e) => e.event), ["token", "token", "safety"]);
+  assertEquals(kinds(events), ["token", "safety"]);
   assertEquals(anthropic.calls.map((c) => c.kind), ["create", "stream", "create"]);
   assertEquals(s.db.flags[0].detected_by, "model");
   assertEquals(s.db.sessions[0].status, "safety-halted");
@@ -593,4 +598,40 @@ Deno.test("chat-turn: expired resume token is rejected", async () => {
   const { status, json } = await turn(s, new FakeAnthropic([]), "hi");
   assertEquals(status, 401);
   assertEquals((json as { error: { code: string } }).error.code, "token_expired");
+});
+
+Deno.test("chat-turn: 'no parent here' with a bulk decline from extraction declines nothing and does not end", async () => {
+  const s = await seedSession({
+    status: "active",
+    startedAt: new Date().toISOString(),
+    phase: "explore",
+    focusConstructs: ["appearance.overall", "appearance.nose"],
+  });
+  // Scripts: [stream reply, extraction create]. The extractor (wrongly) declines everything.
+  const anthropic = new FakeAnthropic([
+    { text: "Got it, thanks for letting me know it's just you. How do you feel about your nose?" },
+    extraction({ declined: ["appearance.overall", "appearance.nose", "psych.mood"] }),
+  ]);
+  const { events } = await turn(s, anthropic, "no parent here");
+  assertEquals(s.db.evidence.filter((e) => e.severity === "declined").length, 0);
+  assertEquals(events.some((e) => e.event === "ended"), false);
+  assertEquals(s.db.sessions[0].status, "active");
+});
+
+Deno.test("chat-turn: a leaked reasoning preamble never reaches the patient or the transcript", async () => {
+  const s = await seedSession({ status: "active", startedAt: new Date().toISOString() });
+  const anthropic = new FakeAnthropic([
+    {
+      text:
+        "Earlier reasoning: not relevant here, fine.\n\nThat sounds hard. Does it happen often?",
+    },
+    extraction({}),
+  ]);
+  const { events } = await turn(s, anthropic, "they stare at me");
+  const seen = events.filter((e) => e.event === "token").map((e) => (e.data as { t: string }).t)
+    .join("");
+  assertEquals(seen, "That sounds hard. Does it happen often?");
+  assertEquals(s.db.messages.filter((m) => m.role === "assistant").map((m) => m.content), [
+    "That sounds hard. Does it happen often?",
+  ]);
 });

@@ -226,6 +226,8 @@ export interface SessionRow {
   resume_token_hash: string;
   /** Links stop working after this; set on creation (SPEC §4). */
   resume_token_expires_at: string | null;
+  /** v1.5: areas rated 3 or lower on the screen; each must be asked about before the end. */
+  required_constructs: string[];
   /** Numeric screen (v1.2): item id → 0–10 (10 = best); null until submitted. */
   screen_scores: Record<string, number> | null;
   screen_completed_at: string | null;
@@ -420,6 +422,11 @@ export interface TrackerState {
   coverage: CoverageState;
   /** Focus work and triage are done; light constructs never block. */
   complete: boolean;
+  /** v1.5: required (rated ≤3) focus areas, and those not yet asked about in the conversation. */
+  required: string[];
+  required_remaining: string[];
+  /** Over the time budget but kept going because required areas have not been asked yet. */
+  overtime: boolean;
   /** Non-null when the handler should say goodbye and emit `ended` after this turn. */
   end_reason: EndReason | null;
 }

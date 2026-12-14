@@ -99,7 +99,7 @@ const READING_TEXT: Record<ReadingComfort, string> = {
 function respondentText(respondent: Respondent, name: string): string {
   switch (respondent) {
     case "self":
-      return `You are talking directly with the patient, ${name}. Address them as "you".`;
+      return `You are talking directly with the patient, ${name}. Address them as "you". No parent or guardian is present in this conversation: never address one, and never ask what a parent or guardian has noticed.`;
     case "guardian":
       return `You are talking with the parent or guardian of the patient, ${name}, who is answering on the patient's behalf. Address the guardian as "you" (in Spanish, "usted" — the guardian is an adult even though the patient is a child) and refer to ${name} by name. Ask about what they observe and what ${name} has said or done, and make it clear in your questions which of the two you are asking about.`;
     case "both":
@@ -353,7 +353,21 @@ export function renderPhaseGuidance(
         missing.length ? missing.join(", ") : "nothing — the list is covered"
       }.`,
     );
+    if (tracker.overtime) {
+      lines.push(
+        "Time is up: ask one or two short questions about this area only, then move to the next area the patient rated lowest. Skip the reflect-back.",
+      );
+      return lines.join("\n");
+    }
     lines.push(EXPLORE_GUIDANCE);
+    const others = (tracker.required_remaining ?? []).filter((id) => id !== current.construct_id);
+    if (others.length) {
+      lines.push(
+        `The patient rated these areas 3 or lower; each must be asked about before the conversation can end: ${
+          others.map((id) => active.find((c) => c.id === id)?.label ?? id).join("; ")
+        }.`,
+      );
+    }
     if (current.ready_to_confirm) {
       lines.push(
         "You have enough on this area: reflect it back in one or two sentences now and ask if that is right. Do not open the next area in the same message.",
@@ -388,7 +402,13 @@ export function budgetFraction(b: TurnBudget): number {
   return Math.max(t, m);
 }
 
-export function renderTurnBudget(b: TurnBudget): string {
+/** v1.5: what the budget block says when required (rated ≤3) areas are still unasked. */
+export const REQUIRED_SHORT =
+  "Time is getting short. Keep each area brief so that every area the patient rated lowest still gets asked about before the end:";
+export const REQUIRED_OVERTIME =
+  "Time is up, but these areas the patient rated lowest have not been asked about yet. Ask about each one in turn with one or two short questions; do not say goodbye until every one has been asked:";
+
+export function renderTurnBudget(b: TurnBudget, requiredRemaining: string[] = []): string {
   const lines = [
     "# Turn budget",
     `Turns used: ${b.turnsUsed} / ${b.maxTurns}. Minutes elapsed: ${
@@ -396,7 +416,10 @@ export function renderTurnBudget(b: TurnBudget): string {
     } / ${b.targetMinutes}.`,
   ];
   const f = budgetFraction(b);
-  if (f >= 1) lines.push(WRAP_UP_100);
+  const left = requiredRemaining.join("; ");
+  if (requiredRemaining.length && f >= 1) lines.push(`${REQUIRED_OVERTIME} ${left}.`);
+  else if (requiredRemaining.length && f >= 0.8) lines.push(`${REQUIRED_SHORT} ${left}.`);
+  else if (f >= 1) lines.push(WRAP_UP_100);
   else if (f >= 0.8) lines.push(WRAP_UP_80);
   return lines.join("\n");
 }
@@ -414,7 +437,7 @@ When someone asks you a medical question, acknowledge it warmly, say their care 
 "Skip", "next", "I'd rather not say", "stop", "take a break" (and their Spanish equivalents) are handled by the system before you see them, but if the patient declines in other words, respect it immediately. Never pressure, never repeat a declined topic.
 
 # Style
-Sound like a person, not a form: react to what they said before asking anything. Keep every reply to two to four short sentences (under about 70 words): one brief reaction, then one question. Open with a short, friendly greeting on the first turn. If a numeric screen is listed in the patient context, the greeting goes straight to the lowest-rated area ("you mentioned your eyes are bothering you — tell me about that"); otherwise ask one easy, open question about how things are for them at the moment. Keep to one topic per message.`;
+Sound like a person, not a form: react to what they said before asking anything. Keep every reply to two to four short sentences (under about 70 words): one brief reaction, then one question. Open with a short, friendly greeting on the first turn. If a numeric screen is listed in the patient context, the greeting goes straight to the lowest-rated area ("you mentioned your eyes are bothering you — tell me about that"); otherwise ask one easy, open question about how things are for them at the moment. Keep to one topic per message. Write only the words the patient will read: never include notes, reasoning, labels, or comments about these instructions.`;
 
 // ---------------------------------------------------------------------------
 // Assemble
@@ -462,7 +485,12 @@ export function buildSystemPromptBlocks(input: SystemPromptInput): SystemPromptB
   const dynamic = joinSections([
     renderPhaseGuidance(input.tracker, input.activeConstructs),
     renderCoverage(input.tracker),
-    renderTurnBudget(input.budget),
+    renderTurnBudget(
+      input.budget,
+      (input.tracker.required_remaining ?? []).map((id) =>
+        input.activeConstructs.find((c) => c.id === id)?.label ?? id
+      ),
+    ),
     input.turnNotes && input.turnNotes.length
       ? ["# This turn", ...input.turnNotes.map((n) => `- ${n}`)].join("\n")
       : null,
@@ -536,7 +564,7 @@ export function buildExtractionPrompt(
     "Rules:",
     "1. patient_quote MUST be a verbatim substring of the patient message, copied character for character, in the patient's own language. Never paraphrase, never merge two parts of the message, never quote the assistant. Drop any item you cannot quote this way.",
     "2. Use only construct ids from the list below, and only facet ids belonging to that construct. Drop anything you cannot map.",
-    '3. severity follows the construct\'s own signals. Use "unclear" when something was said but cannot be rated, and "none" when they say that area is fine. Put a construct in `declined` (not in evidence) when they skip it, deflect, or say they would rather not.',
+    '3. severity follows the construct\'s own signals. Use "unclear" when something was said but cannot be rated, and "none" when they say that area is fine. Put a construct in `declined` (not in evidence) ONLY when the patient explicitly refuses to talk about the topic the assistant just asked about. A short answer, a plain no, not knowing, or a remark about who is present is never a decline; at most one construct per message.',
     "4. confidence 0–1 is how directly their words support the rating. Be conservative: hedged or second-hand statements are below 0.6.",
     "5. `facets` lists the details of that construct the quote actually speaks to; an empty list is fine.",
     "6. `triage_item` / `triage_answered` are set when the message answers one of the opening-screen items below.",

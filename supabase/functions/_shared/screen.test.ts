@@ -2,6 +2,7 @@ import { assertEquals, assertThrows } from "@std/assert";
 import {
   evidenceForScreen,
   focusFromScreen,
+  planFromScreen,
   renderScreenForPrompt,
   severityForScore,
   validateScores,
@@ -57,17 +58,37 @@ Deno.test("validateScores requires every item as an integer 0–10", () => {
   assertThrows(() => validateScores({ a: 2.5, b: 7, c: 10, d: 0, e: 5 }, items));
 });
 
-Deno.test("focusFromScreen: lowest first, threshold, minimum three, clinician focus first", () => {
-  // d is clinician focus (score 9) and still comes first; then the ≤6 scores ascending.
+Deno.test("focusFromScreen: clinician focus first, then everything rated ≤3, topped up to three", () => {
+  // d is clinician focus (9). Only the nose is ≤3 (required); breathing (4) tops up to three areas.
   assertEquals(
     focusFromScreen(items, { a: 8, b: 2, c: 6, d: 9, e: 4 }, active),
-    ["psych.mood", "appearance.nose", "function.breathing", "appearance.eyes"],
+    ["psych.mood", "appearance.nose", "function.breathing"],
   );
-  // All high: still the three lowest.
+  // Nothing rated low: the clinician's area plus the lowest-rated until there are three.
   assertEquals(
     focusFromScreen(items, { a: 9, b: 8, c: 10, d: 9, e: 7 }, active),
-    ["psych.mood", "function.breathing", "appearance.nose", "appearance.overall"],
+    ["psych.mood", "function.breathing", "appearance.nose"],
   );
+});
+
+Deno.test("planFromScreen: every area rated ≤3 is required and never capped", () => {
+  const many = Array.from({ length: 10 }, (_, n) => item(`i${n}`, `appearance.c${n}`, n + 1));
+  const ids = new Set(many.map((i) => i.construct_id));
+  const scores = Object.fromEntries(many.map((i, n) => [i.id, n % 4])); // 0,1,2,3,0,1,2,3,0,1
+  const plan = planFromScreen(many, scores, [], 8, ids);
+  assertEquals(plan.required.length, 10);
+  assertEquals(plan.focus.length, 10); // the cap of 8 applies to top-ups, not required areas
+  assertEquals(plan.required.slice(0, 3), ["appearance.c0", "appearance.c4", "appearance.c8"]);
+  // A 4 is not required.
+  const one = planFromScreen(
+    items,
+    { a: 4, b: 3, c: 9, d: 9, e: 9 },
+    [],
+    8,
+    new Set(items.map((i) => i.construct_id)),
+  );
+  assertEquals(one.required, ["appearance.nose"]);
+  assertEquals(one.focus[0], "appearance.nose");
 });
 
 Deno.test("evidenceForScreen tags rows so triage counts as answered", () => {
@@ -102,14 +123,14 @@ Deno.test("focusFromScreen with domains of interest: inside first, outside only 
     ["function.breathing", "function"],
   ]);
   const plain = active.map((c) => ({ ...c, focus: false }));
-  // Function is the domain of interest: breathing (5) leads even though the nose (4) is lower;
-  // the nose is outside the domain and not ≤3, so it is left out; mood (2) is outside but severe.
+  // Function is the domain of interest. Mood (2) is outside it but rated ≤3, so it is required and
+  // comes first; breathing (5) is inside the domain; the nose (4) is outside and not ≤3, so it is left out.
   assertEquals(
     focusFromScreen(items, { a: 9, b: 4, c: 9, d: 2, e: 5 }, plain, undefined, null, {
       of,
       preferred: ["function"],
     }),
-    ["function.breathing", "psych.mood"],
+    ["psych.mood", "function.breathing"],
   );
   // Appearance of interest with nothing low inside it: still the lowest three within the domain.
   assertEquals(

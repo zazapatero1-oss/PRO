@@ -42,6 +42,7 @@ import {
   streamTurn,
 } from "../_shared/anthropic.ts";
 import { renderScreenForPrompt } from "../_shared/screen.ts";
+import { createReplyFilter } from "../_shared/reply_filter.ts";
 import { classifySafety } from "../_shared/safety_classifier.ts";
 import { persistExtraction, validateExtraction } from "../_shared/extraction.ts";
 import {
@@ -285,6 +286,8 @@ async function* runTurn(
     : Promise.resolve(null);
 
   const queue = new AsyncQueue<SseEvent>();
+  // Withholds leading meta-commentary ("Earlier reasoning: …") from the patient.
+  const replyFilter = createReplyFilter((t) => queue.push({ event: "token", data: { t } }));
   const run = streamTurn({
     client: deps.anthropic,
     model: deps.model,
@@ -292,13 +295,16 @@ async function* runTurn(
     messages: history,
     tools: [],
     maxTokens: TALK_MAX_OUTPUT_TOKENS,
-    onText: (delta) => queue.push({ event: "token", data: { t: delta } }),
+    onText: (delta) => replyFilter.push(delta),
   })
     .then(
       (result) => ({ ok: true as const, result }),
       (error: unknown) => ({ ok: false as const, error }),
     )
-    .finally(() => queue.close());
+    .finally(() => {
+      replyFilter.end();
+      queue.close();
+    });
 
   // Extraction only needs the patient's message and the previous question, so it runs
   // concurrently with the reply instead of after it (§C step 4). Failure must not break the turn.
@@ -362,8 +368,12 @@ async function* runTurn(
   }
 
   // ---- persist the reply ----
-  if (result.text.trim()) {
-    await insertAssistantMessage(db, ctx, result.text.trim(), {
+  if (replyFilter.dropped.trim()) {
+    console.warn("withheld meta-commentary from the reply", replyFilter.dropped.slice(0, 200));
+  }
+  const replyText = replyFilter.text.trim();
+  if (replyText) {
+    await insertAssistantMessage(db, ctx, replyText, {
       tokens_in: result.usage.input_tokens,
       tokens_out: result.usage.output_tokens,
       latency_ms: latency,
@@ -406,6 +416,10 @@ async function* runTurn(
         ),
         defaultConstructId: tracker.current_focus?.construct_id ??
           ctx.activeConstructs[0]?.id ?? null,
+        declinable: new Set(
+          [tracker.current_focus?.construct_id ?? prioritisedOpen(ctx.coverage)[0]?.construct_id]
+            .filter((x): x is string => !!x),
+        ),
       });
       for (const e of events) yield { event: "evidence", data: e };
     } catch (err) {

@@ -63,6 +63,13 @@ export async function loadSessionContext(db: Db, session: SessionRow): Promise<S
     session.focus_constructs ?? [],
     clinicianDomains,
   );
+  // Facets that ask what a parent or guardian has seen make no sense when the patient answers
+  // alone; a field test showed the model then addressing a parent who was not there.
+  if (session.respondent === "self") {
+    for (const c of activeConstructs) {
+      if (c.facets) c.facets = c.facets.filter((f) => !isObserverFacet(f));
+    }
+  }
   const coverage = computeCoverage(mapRow.map, activeConstructs, evidence, findings);
   return {
     session,
@@ -146,4 +153,12 @@ export async function priorCompletedProfile(
     if (p) return { session: s, profile: p.profile };
   }
   return null;
+}
+
+const OBSERVER =
+  /\b(?:guardian|parent|carer|caregiver|caretaker)s?'?s?\b[^.]{0,40}\b(?:view|has noticed|notices?|noticed|sees|seen|observes?|observed|reports?|perspective)\b|\bwhat the (?:guardian|parent|carer)s? (?:sees?|notices?|has noticed)\b/i;
+
+/** A facet about what a parent or guardian observes (only meaningful when one is present). */
+export function isObserverFacet(f: { id: string; label: string }): boolean {
+  return /(?:guardian|parent|carer)_(?:view|report|observ)/i.test(f.id) || OBSERVER.test(f.label);
 }

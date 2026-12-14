@@ -2,6 +2,7 @@
 // ids must exist in the active map, facets must belong to their construct, and a quote must
 // really appear in the patient's message — anything else is dropped, never guessed at.
 
+import { normaliseForMatching } from "./safety.ts";
 import type {
   ActiveConstruct,
   ConstructEvidenceInsert,
@@ -154,6 +155,30 @@ export interface PersistExtractionInput {
   alreadyConfirmed: ReadonlySet<string>;
   /** Where a patient question is filed when it is not about one construct. */
   defaultConstructId: string | null;
+  /**
+   * Constructs this message can decline: the one the assistant was asking about. Undefined keeps
+   * the old behaviour (tests). A field test showed one "no parent here" declining 18 areas.
+   */
+  declinable?: ReadonlySet<string>;
+}
+
+// Words that actually refuse a topic. A bare "no" answers a question; it does not decline one.
+const REFUSAL =
+  /\b(?:i'?d rather not|i would rather not|rather not|prefer not|i'?d prefer not|don'?t want to (?:talk|answer|say|discuss|get into|go into)|do not want to (?:talk|answer|say|discuss)|don'?t wanna|not comfortable (?:talking|answering|sharing)|no comment|skip|pass on|leave it|can we move on|move on|not going to talk|won'?t talk|none of your business|prefiero no|preferiria no|no quiero (?:hablar|responder|contestar|decir)|mejor no|sin comentarios|paso|saltar|no me siento comod[oa])\b/;
+
+export function isRefusal(text: string): boolean {
+  return REFUSAL.test(normaliseForMatching(text));
+}
+
+/** Applies the decline guard: right construct, refusal words, at most one per message. */
+export function allowedDeclines(
+  requested: readonly string[],
+  patientMessage: string,
+  declinable: ReadonlySet<string> | undefined,
+): string[] {
+  if (!declinable) return [...requested];
+  if (!isRefusal(patientMessage)) return [];
+  return requested.filter((id) => declinable.has(id)).slice(0, 1);
 }
 
 export interface PersistedEvidenceEvent {
@@ -172,8 +197,24 @@ export async function persistExtraction(
 ): Promise<PersistedEvidenceEvent[]> {
   const { db, result } = input;
   const events: PersistedEvidenceEvent[] = [];
+  const declines = allowedDeclines(
+    [
+      ...result.declined,
+      ...result.evidence.filter((e) => e.severity === "declined").map((e) => e.construct_id),
+    ],
+    input.patientMessage,
+    input.declinable,
+  );
+  const droppedDeclines = new Set([
+    ...result.declined,
+    ...result.evidence.filter((e) => e.severity === "declined").map((e) => e.construct_id),
+  ].filter((id) => !declines.includes(id)));
+  if (droppedDeclines.size) {
+    console.warn(`decline guard dropped ${droppedDeclines.size} declines`, [...droppedDeclines]);
+  }
 
   for (const ev of result.evidence) {
+    if (ev.severity === "declined" && !declines.includes(ev.construct_id)) continue;
     const row: ConstructEvidenceInsert = {
       session_id: input.sessionId,
       construct_id: ev.construct_id,
@@ -200,6 +241,7 @@ export async function persistExtraction(
     result.evidence.filter((e) => e.severity === "declined").map((e) => e.construct_id),
   );
   for (const id of result.declined) {
+    if (!declines.includes(id)) continue;
     if (declinedAlready.has(id)) continue;
     await db.insertEvidence({
       session_id: input.sessionId,

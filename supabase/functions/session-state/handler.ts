@@ -6,7 +6,7 @@ import type {
   SessionStateRequest,
   SessionStateResponse,
 } from "../_shared/types.ts";
-import { evidenceForScreen, focusFromScreen, validateScores } from "../_shared/screen.ts";
+import { evidenceForScreen, planFromScreen, validateScores } from "../_shared/screen.ts";
 import { badRequest, conflict, jsonResponse } from "../_shared/errors.ts";
 import { requireSessionToken } from "../_shared/auth.ts";
 import { writeAudit } from "../_shared/db.ts";
@@ -85,15 +85,17 @@ export async function handleSessionState(deps: SessionStateDeps, raw: unknown): 
     const domainOf = new Map(
       ctx0.mapRow.map.domains.flatMap((d) => d.constructs.map((c) => [c.id, d.id] as const)),
     );
-    const focus = focusFromScreen(items, scores, ctx0.activeConstructs, undefined, mapIds, {
+    const plan = planFromScreen(items, scores, ctx0.activeConstructs, undefined, mapIds, {
       of: domainOf,
       preferred: ctx0.clinicianDomains,
     });
+    const focus = plan.focus;
     session = await db.updateSession(session.id, {
       screen_scores: scores,
       screen_completed_at: now().toISOString(),
       phase: "explore",
       focus_constructs: focus,
+      required_constructs: plan.required,
     });
     await writeAudit(db, {
       actor_type: "participant",
@@ -101,7 +103,7 @@ export async function handleSessionState(deps: SessionStateDeps, raw: unknown): 
       action: "session.screen_submitted",
       target_type: "session",
       target_id: session.id,
-      metadata: { items: items.length, focus },
+      metadata: { items: items.length, focus, required: plan.required },
     });
   } else if (body.action === "update_intake") {
     if (session.status !== "intake" && session.status !== "consented") {

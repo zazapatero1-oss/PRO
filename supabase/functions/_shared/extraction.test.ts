@@ -1,5 +1,7 @@
 import { assert, assertEquals, assertFalse } from "@std/assert";
 import {
+  allowedDeclines,
+  isRefusal,
   persistExtraction,
   quoteIsFromMessage,
   validateEvidence,
@@ -148,4 +150,19 @@ Deno.test("persistExtraction: declines become evidence, confirmations become mar
   assertEquals(confirmations[0].construct_id, "appearance.nose");
   assertEquals(confirmations[0].finding, "confirmed: So your nose is the main thing — right?");
   assertEquals(db.findings.filter((f) => f.category === "patient_question").length, 1);
+});
+
+Deno.test("decline guard: a remark about who is present declines nothing", () => {
+  assertEquals(allowedDeclines(["a", "b", "c"], "no parent here", new Set(["a"])), []);
+  assertEquals(allowedDeclines(["a"], "no", new Set(["a"])), []);
+});
+
+Deno.test("decline guard: a real refusal declines only the area being asked about, at most one", () => {
+  assertEquals(
+    allowedDeclines(["b", "a", "c"], "I'd rather not talk about that", new Set(["a"])),
+    ["a"],
+  );
+  assertEquals(allowedDeclines(["b"], "prefiero no hablar de eso", new Set(["a"])), []);
+  assertEquals(isRefusal("Can we skip this one?"), true);
+  assertEquals(isRefusal("they say I look weird"), false);
 });

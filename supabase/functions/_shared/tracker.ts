@@ -448,7 +448,9 @@ export function isCoverageComplete(
 
 export interface TrackerInput {
   map: ConstructMap;
-  session: Pick<SessionRow, "timepoint" | "phase" | "focus_constructs">;
+  session:
+    & Pick<SessionRow, "timepoint" | "phase" | "focus_constructs">
+    & Partial<Pick<SessionRow, "required_constructs" | "screen_completed_at">>;
   active: ActiveConstruct[];
   evidence: ConstructEvidenceRow[];
   findings: ProbeFindingRow[];
@@ -493,8 +495,15 @@ export function computeTrackerState(input: TrackerInput): TrackerState {
 
   // Nothing heard at all: never end a conversation that has not happened yet.
   const complete = evidence.length > 0 && phase !== "triage" && isCoverageComplete(triage, focus);
+
+  // v1.5: areas rated ≤3 must each be asked about. Over the time budget the session keeps going,
+  // briefly, until they have been, up to a hard cap.
+  const required = (session.required_constructs ?? []).filter((id) => focusIds.includes(id));
+  const requiredRemaining = required.filter((id) => !askedAbout(id, evidence, findings));
+  const fraction = input.budgetFraction ?? 0;
+  const overtime = fraction >= 1 && requiredRemaining.length > 0 && fraction < HARD_BUDGET_FRACTION;
   let endReason: EndReason | null = null;
-  if ((input.budgetFraction ?? 0) >= 1) endReason = "turn_budget";
+  if (fraction >= 1 && !overtime) endReason = "turn_budget";
   else if (complete) endReason = "coverage_complete";
   if (endReason) phase = "wrap-up";
 
@@ -503,13 +512,38 @@ export function computeTrackerState(input: TrackerInput): TrackerState {
     triage,
     focus,
     focus_constructs: focusIds,
-    current_focus: phase === "explore" ? currentFocus(focus) : null,
+    current_focus: phase !== "explore"
+      ? null
+      : overtime
+      ? focus.find((f) => f.construct_id === requiredRemaining[0]) ?? currentFocus(focus)
+      : currentFocus(focus),
     focus_progress: {
       confirmed: focus.filter((f) => f.status === "confirmed" || f.status === "declined").length,
       total: focus.length,
     },
     coverage,
     complete,
+    required,
+    required_remaining: requiredRemaining,
+    overtime,
     end_reason: endReason,
   };
+}
+
+/** Over budget, the session may run to this fraction to reach every required area, then ends. */
+export const HARD_BUDGET_FRACTION = 1.5;
+
+/**
+ * A required area counts as asked about once the conversation (not the screen) produced evidence
+ * on it, the patient confirmed a reflection of it, or they declined it after being asked.
+ */
+export function askedAbout(
+  constructId: string,
+  evidence: ConstructEvidenceRow[],
+  findings: ProbeFindingRow[],
+): boolean {
+  const rows = live(evidence, constructId);
+  if (rows.some((e) => e.severity === "declined")) return true;
+  if (findings.some((f) => f.construct_id === constructId && isConfirmation(f))) return true;
+  return rows.some((e) => !(e.triage_item ?? "").startsWith("screen:"));
 }

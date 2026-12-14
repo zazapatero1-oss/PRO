@@ -515,3 +515,34 @@ Deno.test("domains of interest: constructs are active despite the diagnosis set,
   );
   assertEquals(focus, ["psych.mood", "appearance.nose"]);
 });
+
+Deno.test("required areas: over budget, the session keeps going until each was asked about", () => {
+  const session = {
+    ...baseSession,
+    phase: "explore" as const,
+    focus_constructs: ["appearance.overall", "appearance.nose"],
+    required_constructs: ["appearance.nose"],
+  };
+  const screenRow = evf("appearance.nose", "severe", { triage_item: "screen:adult:face_nose" });
+  const base = { map, session, active: allActive, findings: [], assistantTurns: 10 };
+
+  // Over budget, nose rated low but never discussed: overtime, current focus jumps to the nose.
+  const over = computeTrackerState({ ...base, evidence: [screenRow], budgetFraction: 1.1 });
+  assertEquals(over.end_reason, null);
+  assert(over.overtime);
+  assertEquals(over.required_remaining, ["appearance.nose"]);
+  assertEquals(over.current_focus?.construct_id, "appearance.nose");
+
+  // Once the conversation produced evidence on it, the budget end applies again.
+  const asked = computeTrackerState({
+    ...base,
+    evidence: [screenRow, evf("appearance.nose", "moderate", { triage_item: null })],
+    budgetFraction: 1.1,
+  });
+  assertEquals(asked.required_remaining, []);
+  assertEquals(asked.end_reason, "turn_budget");
+
+  // Hard cap: never runs forever.
+  const capped = computeTrackerState({ ...base, evidence: [screenRow], budgetFraction: 1.5 });
+  assertEquals(capped.end_reason, "turn_budget");
+});
