@@ -1,5 +1,5 @@
 import { Link, NavLink, Outlet } from 'react-router-dom'
-import { LanguageSwitch, Loading } from '../components/ui'
+import { BrandMark, LanguageSwitch, Loading } from '../components/ui'
 import { useT } from '../i18n'
 import { SignIn } from './SignIn'
 import { AuthProvider, useAuth } from './useAuth'
@@ -31,8 +31,9 @@ function Shell() {
         {t('common.skipToContent')}
       </a>
       <header className="topbar no-print">
-        <Link to="/clinician" className="topbar__brand">
-          {t('common.appName')}
+        <Link to="/clinician" className="topbar__brand brand">
+          <BrandMark size={28} />
+          <span className="brand__name">{t('common.appName')}</span>
         </Link>
         <nav className="topbar__nav" aria-label="Clinician">
           <NavLink to="/clinician" end>

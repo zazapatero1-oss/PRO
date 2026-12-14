@@ -4,6 +4,22 @@ import { severityVar } from '../lib/severity'
 import type { Language, Severity } from '../types'
 import { LANGUAGES } from '../types'
 
+/** Speech bubble with a face profile: the app's mark. Decorative only. */
+export function BrandMark({ size = 28 }: { size?: number }) {
+  return (
+    <svg className="brand__mark" width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+      <rect width="32" height="32" rx="9" fill="currentColor" />
+      <path
+        d="M9 10.5A3.5 3.5 0 0 1 12.5 7h9A3.5 3.5 0 0 1 25 10.5v7a3.5 3.5 0 0 1-3.5 3.5H15l-4.2 3.6c-.5.4-1.3.1-1.3-.6V21A3.5 3.5 0 0 1 9 17.5z"
+        fill="var(--brand-mark-fg, #fff)"
+      />
+      <circle cx="14" cy="13.5" r="1.3" fill="currentColor" />
+      <circle cx="20" cy="13.5" r="1.3" fill="currentColor" />
+      <path d="M14 16.6c1.6 1.3 4.4 1.3 6 0" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" fill="none" />
+    </svg>
+  )
+}
+
 export function Loading({ label }: { label?: string }) {
   const { t } = useT()
   return (

@@ -206,13 +206,20 @@
     "signIn": {
       "title": "Clinician sign in",
       "email": "Work email",
-      "sendLink": "Send magic link",
-      "password": "Password (optional)",
-      "passwordHint": "Leave blank to get a sign-in link by email.",
+      "sendLink": "Email me a sign-in link",
+      "password": "Password",
       "signInPassword": "Sign in",
       "sent": "Check your email for a sign-in link.",
       "demo": "Sign in as demo clinician",
-      "notClinician": "This account is not registered as a clinician."
+      "notClinician": "This account is not registered as a clinician.",
+      "subtitle": "Sign in with your password, or get a one-time link by email.",
+      "or": "or",
+      "back": "Back to sign in",
+      "tagline": "Patient-reported outcomes, gathered through conversation.",
+      "point1": "Patients describe how things are in their own words",
+      "point2": "Low-rated areas are explored in depth",
+      "point3": "You review an AI-assisted profile backed by quotes",
+      "note": "Research prototype · AI-assisted"
     },
     "nav": {
       "participants": "Participants",
@@ -231,7 +238,18 @@
       "demo": "demo",
       "search": "Search by study ID, name or diagnosis",
       "lastActivity": "Last activity",
-      "noMatches": "No participants match your search."
+      "noMatches": "No participants match your search.",
+      "subtitle": "{n} participants",
+      "statTotal": "Participants",
+      "statCompleted": "Completed",
+      "statInProgress": "In progress",
+      "statAttention": "Need attention",
+      "participant": "Participant",
+      "showAll": "Show all",
+      "never": "Not started",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "daysAgo": "{n} days ago"
     },
     "participant": {
       "title": "Participant",

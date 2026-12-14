@@ -206,13 +206,20 @@
     "signIn": {
       "title": "Acceso para profesionales",
       "email": "Correo de trabajo",
-      "sendLink": "Enviar enlace de acceso",
-      "password": "Contraseña (opcional)",
-      "passwordHint": "Déjela en blanco para recibir un enlace de acceso por correo.",
+      "sendLink": "Enviarme un enlace de acceso",
+      "password": "Contraseña",
       "signInPassword": "Entrar",
       "sent": "Revise su correo para encontrar el enlace de acceso.",
       "demo": "Entrar como profesional de demostración",
-      "notClinician": "Esta cuenta no está registrada como profesional."
+      "notClinician": "Esta cuenta no está registrada como profesional.",
+      "subtitle": "Entre con su contraseña o reciba un enlace de un solo uso por correo.",
+      "or": "o",
+      "back": "Volver al acceso",
+      "tagline": "Resultados reportados por el paciente, recogidos a través de una conversación.",
+      "point1": "Los pacientes describen cómo están con sus propias palabras",
+      "point2": "Las áreas con puntuación baja se exploran a fondo",
+      "point3": "Usted revisa un perfil asistido por IA respaldado por citas",
+      "note": "Prototipo de investigación · Asistido por IA"
     },
     "nav": {
       "participants": "Participantes",
@@ -231,7 +238,18 @@
       "demo": "demo",
       "search": "Buscar por ID de estudio, nombre o diagnóstico",
       "lastActivity": "Última actividad",
-      "noMatches": "Ningún participante coincide con la búsqueda."
+      "noMatches": "Ningún participante coincide con la búsqueda.",
+      "subtitle": "{n} participantes",
+      "statTotal": "Participantes",
+      "statCompleted": "Completados",
+      "statInProgress": "En curso",
+      "statAttention": "Requieren atención",
+      "participant": "Participante",
+      "showAll": "Mostrar todos",
+      "never": "Sin iniciar",
+      "today": "Hoy",
+      "yesterday": "Ayer",
+      "daysAgo": "Hace {n} días"
     },
     "participant": {
       "title": "Participante",
