@@ -235,6 +235,10 @@ export async function completeJson<T = unknown>(
     });
     usage.input_tokens += message.usage.input_tokens;
     usage.output_tokens += message.usage.output_tokens;
+    // A safety-classifier decline has no usable text, and asking again gets the same answer.
+    if (message.stop_reason === "refusal") {
+      throw new Error("completeJson: the model declined the request (stop_reason refusal)");
+    }
     const text = extractText(message);
     try {
       return { value: validate(parseJsonLoose(text)), usage, attempts: attempt };

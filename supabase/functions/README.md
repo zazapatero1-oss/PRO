@@ -60,7 +60,7 @@ verify_jwt = false
 supabase secrets set ANTHROPIC_API_KEY=sk-ant-...
 supabase secrets set ANTHROPIC_MODEL=claude-sonnet-5      # conversational call; this is the default
 supabase secrets set SAFETY_MODEL=claude-haiku-4-5-20251001   # safety screen; "off" disables it
-supabase secrets set EXTRACT_MODEL=claude-haiku-4-5-20251001  # per-turn extraction (v1.1 §C)
+supabase secrets set EXTRACT_MODEL=claude-haiku-5-5  # per-turn extraction (v1.1 §C)
 supabase secrets set PROMPT_VERSION=2026-09-18.2           # stamped on every session
 supabase secrets set WEB_ORIGIN=https://<user>.github.io   # CORS; default "*" for the POC
 ```

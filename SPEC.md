@@ -625,7 +625,7 @@ the §7.2 prompt plus phase guidance (§B). Sequence per patient turn:
 3. Stream `token` events as they arrive. If (a) flags, finish the stream, then emit
    `safety` and halt (message shown after the reply; flag stored).
 4. After the reply: run **extraction** with `EXTRACT_MODEL` (default
-   `claude-haiku-4-5-20251001`) over the last patient message + the assistant's
+   `claude-haiku-5-5`) over the last patient message + the assistant's
    previous question + the active construct list with facets. One non-streaming JSON
    call returning `{evidence: [...], findings: [...], declined: [...], triage_answered:
    [...], confirmed: [...], patient_questions: [...]}`. Evidence rows include

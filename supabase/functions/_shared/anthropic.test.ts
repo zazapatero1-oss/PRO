@@ -153,6 +153,16 @@ Deno.test("completeJson: retries once on invalid JSON, then throws", async () =>
   );
 });
 
+Deno.test("completeJson: a refusal throws at once instead of retrying", async () => {
+  const client = new FakeAnthropic([{ text: "", stopReason: "refusal" }, { text: '{"ok":true}' }]);
+  await assertRejects(
+    () => completeJson({ client, model: "fake", system: "s", user: "u", maxTokens: 100 }),
+    Error,
+    "declined",
+  );
+  assertEquals(client.calls.length, 1);
+});
+
 Deno.test("streamTurn: with no tools, neither `tools` nor `tool_choice` is sent (v1.1 §C)", async () => {
   const client = new FakeAnthropic([{ text: "hello", stopReason: "max_tokens" }]);
   const result = await streamTurn({
